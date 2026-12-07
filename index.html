@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Embla & Arin – 8-Bit Winter Arcade</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: #060d1c;
+      color: #f0f8ff;
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 10px;
+    }
+
+    .arcade-wrapper {
+      width: 100%;
+      max-width: 920px;
+      background: #0d1d3a;
+      border: 4px solid #38bdf8;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.35);
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      color: #7dd3fc;
+      text-shadow: 2px 2px 0 #0369a1;
+      font-size: 13px;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      padding: 7px 10px;
+      border: 2px solid #7dd3fc;
+      background: #1e3a8a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    button:active {
+      transform: translateY(2px);
+    }
+
+    button.active {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #fde047;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 4px solid #1e40af;
+      overflow: hidden;
+      background: #081226;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* STALL UI OVERLAY */
+    .stable-ui {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      pointer-events: none;
+    }
+
+    .stable-ui.hidden {
+      display: none;
+    }
+
+    .stable-header {
+      text-align: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #f59e0b;
+      padding: 8px;
+    }
+
+    .stable-header h1 {
+      font-size: clamp(12px, 2.2vw, 18px);
+      color: #fde047;
+      text-shadow: 2px 2px 0 #92400e;
+    }
+
+    .stable-panels {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .gear-box {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #d97706;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-width: 270px;
+    }
+
+    .gear-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .gear-label {
+      font-size: 8px;
+      color: #fcd34d;
+    }
+
+    .gear-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .gear-btns button {
+      font-size: 8px;
+      padding: 5px 7px;
+    }
+
+    .start-box {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .start-btn {
+      font-size: 12px;
+      padding: 12px 18px;
+      background: #16a34a;
+      border-color: #86efac;
+      box-shadow: 0 4px 0 #14532d;
+    }
+
+    .start-btn:hover {
+      background: #15803d;
+    }
+
+    /* GAME OVER OVERLAY */
+    .gameover-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 17, 36, 0.84);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    .gameover-overlay.hidden {
+      display: none;
+    }
+
+    .gameover-overlay h2 {
+      font-size: clamp(16px, 3vw, 24px);
+      color: #f87171;
+      text-shadow: 3px 3px 0 #7f1d1d;
+    }
+
+    .gameover-overlay p {
+      font-size: clamp(9px, 1.6vw, 12px);
+      color: #e0f2fe;
+      line-height: 1.7;
+    }
+
+    .go-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .touch-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      flex: 1;
+      padding: 10px;
+      font-size: 10px;
+      background: #1e293b;
+      border-color: #60a5fa;
+    }
+
+    .footer-hint {
+      text-align: center;
+      font-size: 9px;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <div class="top-bar">
+      <div class="title">❄️ EMBLA & ARIN</div>
+      <div class="controls-bar">
+        <button id="btnMusic" onclick="toggleAudio()">🔊 Musik: AN</button>
+        <button id="btnTrack" onclick="nextTrack()">🎵 Melodie 1/3</button>
+        <button id="btnToStable" onclick="openStable()">🏠 Stall</button>
+      </div>
+    </div>
+
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="480" height="270"></canvas>
+
+      <!-- STALL-ANSICHT -->
+      <div id="stableUI" class="stable-ui">
+        <div class="stable-header">
+          <h1>🐴 ISLANDPFERDE-STALL</h1>
+        </div>
+
+        <div class="stable-panels">
+          <div class="gear-box">
+            <div class="gear-row">
+              <span class="gear-label">PFERD WÄHLEN:</span>
+              <div class="gear-btns">
+                <button id="m_embla" class="active" onclick="setHorseMode('embla')">Embla</button>
+                <button id="m_arin" onclick="setHorseMode('arin')">Arin</button>
+                <button id="m_tag" onclick="setHorseMode('tag')">Tag-Team</button>
+              </div>
+            </div>
+
+            <div class="gear-row">
+              <span class="gear-label">SATTEL:</span>
+              <div class="gear-btns">
+                <button id="s_black" class="active" onclick="setSaddle('black')">Schwarz</button>
+                <button id="s_brown" onclick="setSaddle('brown')">Braun</button>
+                <button id="s_winter" onclick="setSaddle('winter')">Rot-Gold</button>
+                <button id="s_none" onclick="setSaddle('none')">Ohne</button>
+              </div>
+            </div>
+
+            <div class="gear-row">
+              <span class="gear-label">ZAUMZEUG:</span>
+              <div class="gear-btns">
+                <button id="b_black" class="active" onclick="setBridle('black')">Schwarz</button>
+                <button id="b_brown" onclick="setBridle('brown')">Leder</button>
+                <button id="b_iceland" onclick="setBridle('iceland')">Island-Blau</button>
+                <button id="b_red" onclick="setBridle('red')">Rot</button>
+              </div>
+            </div>
+
+            <div class="gear-row">
+              <span class="gear-label">WINTER-EXTRAS:</span>
+              <div class="gear-btns">
+                <button id="a_scarf" class="active" onclick="setAccessory('scarf')">Wollschal</button>
+                <button id="a_hat" onclick="setAccessory('hat')">Nikolausmütze</button>
+                <button id="a_none" onclick="setAccessory('none')">Keine</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="start-box">
+            <button class="start-btn" onclick="startGame()">▶ AUSRITT STARTEN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER -->
+      <div id="gameOverOverlay" class="gameover-overlay hidden">
+        <h2>AUSRITT BEENDET!</h2>
+        <p id="finalStats">Punkte: 0 • Rekord: 0</p>
+        <div class="go-buttons">
+          <button class="start-btn" onclick="startGame()">↻ NOCHMAL</button>
+          <button onclick="openStable()">🏠 ZUM STALL</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <button class="touch-btn" onpointerdown="handleJumpInput(event)">⬆ SPRINGEN (2x Doppelsprung)</button>
+      <div class="footer-hint">[LEERTASTE / ↑] Springen • [↓ / S] Ducken • 5 Leckerlis = TÖLT!</div>
+      <button class="touch-btn" onpointerdown="setDuck(true)" onpointerup="setDuck(false)" onpointerleave="setDuck(false)">⬇ DUCKEN</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const stableUI = document.getElementById('stableUI');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalStats = document.getElementById('finalStats');
+
+    // --- 8-BIT JUKEBOX (3 MELODIEN) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+    let musicInterval = null;
+    let noteIndex = 0;
+    let currentTrack = 0;
+
+    const tracks = [
+      {
+        name: 'Melodie 1/3',
+        tempo: 140,
+        melody: [
+          659.25, 0, 659.25, 0, 659.25, 0, 0, 0,
+          659.25, 0, 659.25, 0, 659.25, 0, 0, 0,
+          659.25, 0, 783.99, 0, 523.25, 0, 587.33, 0,
+          659.25, 0, 0, 0, 0, 0, 0, 0,
+          698.46, 0, 698.46, 0, 698.46, 0, 698.46, 0,
+          698.46, 0, 659.25, 0, 659.25, 0, 659.25, 659.25,
+          659.25, 0, 587.33, 0, 587.33, 0, 659.25, 0,
+          587.33, 0, 0, 0, 783.99, 0, 0, 0
+        ],
+        bass: [
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          174.61, 0, 220.00, 0, 174.61, 0, 220.00, 0,
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          146.83, 0, 196.00, 0, 146.83, 0, 196.00, 0,
+          196.00, 0, 146.83, 0, 196.00, 0, 196.00, 0
+        ]
+      },
+      {
+        name: 'Melodie 2/3',
+        tempo: 150,
+        melody: [
+          523.25, 0, 659.25, 0, 783.99, 0, 659.25, 0,
+          880.00, 0, 783.99, 0, 659.25, 0, 587.33, 0,
+          523.25, 0, 587.33, 0, 659.25, 0, 523.25, 0,
+          440.00, 0, 493.88, 0, 523.25, 0, 0, 0,
+          783.99, 0, 880.00, 0, 987.77, 0, 783.99, 0,
+          880.00, 0, 783.99, 0, 659.25, 0, 587.33, 0,
+          659.25, 0, 587.33, 0, 523.25, 0, 493.88, 0,
+          523.25, 0, 0, 0, 0, 0, 0, 0
+        ],
+        bass: [
+          130.81, 0, 164.81, 0, 196.00, 0, 164.81, 0,
+          174.61, 0, 220.00, 0, 174.61, 0, 146.83, 0,
+          130.81, 0, 164.81, 0, 196.00, 0, 164.81, 0,
+          110.00, 0, 146.83, 0, 130.81, 0, 196.00, 0,
+          196.00, 0, 246.94, 0, 293.66, 0, 196.00, 0,
+          174.61, 0, 220.00, 0, 164.81, 0, 146.83, 0,
+          130.81, 0, 146.83, 0, 164.81, 0, 196.00, 0,
+          130.81, 0, 196.00, 0, 130.81, 0, 0, 0
+        ]
+      },
+      {
+        name: 'Melodie 3/3',
+        tempo: 130,
+        melody: [
+          440.00, 0, 523.25, 0, 659.25, 0, 523.25, 0,
+          587.33, 0, 698.46, 0, 880.00, 0, 698.46, 0,
+          659.25, 0, 783.99, 0, 987.77, 0, 783.99, 0,
+          880.00, 0, 0, 0, 659.25, 0, 0, 0,
+          698.46, 0, 659.25, 0, 587.33, 0, 523.25, 0,
+          493.88, 0, 523.25, 0, 587.33, 0, 659.25, 0,
+          523.25, 0, 493.88, 0, 440.00, 0, 415.30, 0,
+          440.00, 0, 0, 0, 0, 0, 0, 0
+        ],
+        bass: [
+          110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
+          146.83, 0, 220.00, 0, 146.83, 0, 220.00, 0,
+          164.81, 0, 246.94, 0, 164.81, 0, 246.94, 0,
+          110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
+          146.83, 0, 220.00, 0, 146.83, 0, 220.00, 0,
+          196.00, 0, 246.94, 0, 196.00, 0, 246.94, 0,
+          130.81, 0, 196.00, 0, 164.81, 0, 207.65, 0,
+          110.00, 0, 164.81, 0, 110.00, 0, 0, 0
+        ]
+      }
+    ];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, vol) {
+      if (!soundEnabled || !audioCtx || freq <= 0) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function startMusic() {
+      stopMusic();
+      if (!soundEnabled) return;
+      const track = tracks[currentTrack];
+      const stepTime = toeltActive ? track.tempo * 0.78 : track.tempo;
+      musicInterval = setInterval(() => {
+        if (!soundEnabled) return;
+        playTone(track.melody[noteIndex], 'square', 0.13, 0.03);
+        playTone(track.bass[noteIndex], 'triangle', 0.15, 0.045);
+        noteIndex = (noteIndex + 1) % track.melody.length;
+      }, stepTime);
+    }
+
+    function stopMusic() {
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+    }
+
+    function nextTrack() {
+      currentTrack = (currentTrack + 1) % tracks.length;
+      noteIndex = 0;
+      document.getElementById('btnTrack').textContent = `🎵 ${tracks[currentTrack].name}`;
+      if (soundEnabled && gameState === 'PLAYING') startMusic();
+    }
+
+    function toggleAudio() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btnMusic').textContent = soundEnabled ? '🔊 Musik: AN' : '🔇 Musik: AUS';
+      if (soundEnabled) {
+        initAudio();
+        if (gameState === 'PLAYING') startMusic();
+      } else {
+        stopMusic();
+      }
+    }
+
+    function playJumpSound(isDouble) {
+      if (!soundEnabled) return;
+      initAudio();
+      playTone(isDouble ? 540 : 350, 'square', 0.1, 0.045);
+      setTimeout(() => playTone(isDouble ? 760 : 490, 'square', 0.1, 0.04), 45);
+    }
+
+    function playCollectSound(bonus) {
+      if (!soundEnabled) return;
+      initAudio();
+      playTone(bonus ? 920 : 660, 'square', 0.08, 0.055);
+      setTimeout(() => playTone(bonus ? 1240 : 880, 'square', 0.12, 0.055), 55);
+    }
+
+    function playToeltSound() {
+      if (!soundEnabled) return;
+      initAudio();
+      [523, 659, 784, 1046].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 'square', 0.12, 0.06), idx * 55);
+      });
+    }
+
+    function playCrashSound() {
+      if (!soundEnabled) return;
+      initAudio();
+      playTone(165, 'sawtooth', 0.22, 0.08);
+      setTimeout(() => playTone(95, 'sawtooth', 0.3, 0.08), 100);
+    }
+
+    // --- CUSTOMIZATION & GAME STATE ---
+    let gameState = 'STABLE'; // 'STABLE', 'PLAYING', 'GAMEOVER'
+    let selectedMode = 'embla';
+    let activeHorse = 'embla';
+    let saddleStyle = 'black';
+    let bridleStyle = 'black';
+    let accessoryStyle = 'scarf';
+
+    let score = 0;
+    let highScore = Number(localStorage.getItem('islandPferdHighScoreV2') || 0);
+    let baseSpeed = 3.1;
+    let frameCount = 0;
+    let tagFlashTimer = 0;
+
+    // Combo & Tölt-Turbo
+    let combo = 1;
+    let comboTimer = 0;
+    let toeltCharge = 0; // 0 bis 5
+    let toeltActive = false;
+    let toeltTimer = 0;
+
+    const GROUND_Y = 222;
+    const GRAVITY = 0.38;
+
+    const player = {
+      x: 56,
+      y: GROUND_Y - 36,
+      width: 44,
+      height: 36,
+      vy: 0,
+      jumps: 0,
+      maxJumps: 2,
+      ducking: false
+    };
+
+    let obstacles = [];
+    let collectibles = [];
+    let particles = [];
+    let snowflakes = [];
+    let stars = [];
+    let mountains = [];
+    let trees = [];
+
+    for (let i = 0; i < 40; i++) {
+      stars.push({
+        x: Math.floor(Math.random() * canvas.width),
+        y: Math.floor(Math.random() * 115),
+        blink: Math.floor(Math.random() * 60)
+      });
+    }
+
+    for (let i = 0; i < 110; i++) {
+      snowflakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() > 0.72 ? 2 : 1,
+        speedY: Math.random() * 0.85 + 0.4,
+        speedX: Math.random() * 0.5 - 0.25
+      });
+    }
+
+    for (let i = 0; i < 6; i++) {
+      mountains.push({
+        x: i * 105,
+        w: 130,
+        h: 72 + (i % 3) * 18
+      });
+    }
+
+    for (let i = 0; i < 12; i++) {
+      trees.push({
+        x: i * 48,
+        h: 26 + (i % 3) * 9
+      });
+    }
+
+    // --- UI SELECTION FUNCTIONS ---
+    function updateButtonGroup(prefix, value, list) {
+      list.forEach(item => {
+        const el = document.getElementById(`${prefix}_${item}`);
+        if (el) el.classList.toggle('active', item === value);
+      });
+    }
+
+    function setHorseMode(mode) {
+      selectedMode = mode;
+      activeHorse = mode === 'arin' ? 'arin' : 'embla';
+      updateButtonGroup('m', mode, ['embla', 'arin', 'tag']);
+    }
+
+    function setSaddle(val) {
+      saddleStyle = val;
+      updateButtonGroup('s', val, ['black', 'brown', 'winter', 'none']);
+    }
+
+    function setBridle(val) {
+      bridleStyle = val;
+      updateButtonGroup('b', val, ['black', 'brown', 'iceland', 'red']);
+    }
+
+    function setAccessory(val) {
+      accessoryStyle = val;
+      updateButtonGroup('a', val, ['scarf', 'hat', 'none']);
+    }
+
+    function openStable() {
+      gameState = 'STABLE';
+      stopMusic();
+      stableUI.classList.remove('hidden');
+      gameOverOverlay.classList.add('hidden');
+    }
+
+    function startGame() {
+      initAudio();
+      gameState = 'PLAYING';
+      score = 0;
+      baseSpeed = 3.1;
+      frameCount = 0;
+      combo = 1;
+      comboTimer = 0;
+      toeltCharge = 0;
+      toeltActive = false;
+      toeltTimer = 0;
+      obstacles = [];
+      collectibles = [];
+      particles = [];
+      player.y = GROUND_Y - player.height;
+      player.vy = 0;
+      player.jumps = 0;
+      player.ducking = false;
+      activeHorse = selectedMode === 'arin' ? 'arin' : 'embla';
+
+      stableUI.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      startMusic();
+    }
+
+    function setDuck(state) {
+      if (gameState !== 'PLAYING') return;
+      player.ducking = state;
+      if (state && player.y < GROUND_Y - player.height) {
+        // Schneller landen beim Ducken in der Luft
+        player.vy += 1.6;
+      }
+    }
+
+    function handleJumpInput(e) {
+      if (e) e.preventDefault();
+      if (gameState === 'PLAYING') jump();
+    }
+
+    function jump() {
+      if (player.jumps < player.maxJumps) {
+        player.ducking = false;
+        const isDouble = player.jumps === 1;
+        player.vy = isDouble ? -6.3 : -7.3;
+        player.jumps++;
+        playJumpSound(isDouble);
+        spawnSnowBurst(player.x + 20, player.y + player.height, isDouble ? 10 : 6);
+      }
+    }
+
+    function spawnSnowBurst(x, y, count, color = '#ffffff') {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.floor(x),
+          y: Math.floor(y),
+          vx: (Math.random() - 0.5) * 2.6,
+          vy: -Math.random() * 2.0 - 0.5,
+          life: 22,
+          color
+        });
+      }
+    }
+
+    // --- PIXEL HELPER ---
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // --- 8-BIT STALL ZEICHNEN ---
+    function drawStableScene() {
+      // Holzwand Hintergrund
+      px(0, 0, 480, 270, '#3e2312');
+      for (let y = 0; y < 215; y += 18) {
+        px(0, y, 480, 1, '#261409');
+        for (let x = (y % 36 === 0 ? 0 : 40); x < 480; x += 80) {
+          px(x, y, 1, 18, '#261409');
+        }
+      }
+
+      // Holzbalken
+      px(25, 0, 14, 215, '#543018');
+      px(441, 0, 14, 215, '#543018');
+      px(0, 38, 480, 10, '#543018');
+
+      // Stallfenster mit Blick auf Winter-Nacht & Schnee
+      px(290, 58, 95, 65, '#1e1b18');
+      px(294, 62, 87, 57, '#0b1838');
+      // Nordlicht im Fenster
+      px(294, 72, 87, 6, 'rgba(52, 211, 153, 0.45)');
+      px(294, 80, 87, 4, 'rgba(56, 189, 248, 0.35)');
+      // Schnee auf Fensterbank
+      px(294, 110, 87, 9, '#e0f2fe');
+      // Fensterkreuz
+      px(336, 62, 4, 57, '#3e2312');
+      px(294, 89, 87, 4, '#3e2312');
+
+      // Stall-Laterne oben rechts (warmes Licht)
+      px(412, 48, 2, 12, '#1e293b');
+      px(406, 60, 14, 16, '#f59e0b');
+      px(408, 62, 10, 12, '#fef08a');
+      const glowRadius = 26 + Math.sin(frameCount * 0.08) * 3;
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.12)';
+      ctx.beginPath();
+      ctx.arc(413, 68, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stallboden & Stroh
+      px(0, 215, 480, 55, '#29170b');
+      px(0, 215, 480, 4, '#6b3e1f');
+
+      // Strohballen rechts
+      px(365, 182, 52, 33, '#eab308');
+      px(365, 192, 52, 2, '#a16207');
+      px(365, 203, 52, 2, '#a16207');
+      px(382, 182, 2, 33, '#854d0e');
+      px(400, 182, 2, 33, '#854d0e');
+
+      // Lose Strohhalme am Boden
+      for (let sx = 240; sx < 430; sx += 14) {
+        px(sx, 218 + (sx % 5), 8, 2, '#facc15');
+        px(sx + 4, 222, 6, 1, '#ca8a04');
+      }
+
+      // Namensschild über dem Pferd
+      const previewHorse = selectedMode === 'tag'
+        ? (Math.floor(frameCount / 90) % 2 === 0 ? 'embla' : 'arin')
+        : selectedMode;
+
+      px(298, 134, 80, 18, '#78350f');
+      px(300, 136, 76, 14, '#fef3c7');
+      ctx.fillStyle = '#451a03';
+      ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(previewHorse.toUpperCase(), 338, 146);
+
+      // Großes 2x-gezoomtes Pferd im Stall zeichnen
+      ctx.save();
+      ctx.translate(294, 148);
+      ctx.scale(2, 2);
+      drawDetailedHorse8Bit(previewHorse, 0, 0, true);
+      ctx.restore();
+    }
+
+    // --- 8-BIT WINTERLANDSCHAFT MIT DYNAMISCHEM WETTER ---
+    function drawWinterBackground(currentSpeed) {
+      const intensity = Math.min(1, score / 2500); // Wetter wird intensiver
+
+      // Nachthimmel
+      px(0, 0, 480, 55, '#050b1a');
+      px(0, 55, 480, 55, '#0a1633');
+      px(0, 110, 480, 60, '#10244f');
+      px(0, 170, 480, 52, '#173470');
+
+      // Sterne
+      stars.forEach(s => {
+        if ((frameCount + s.blink) % 55 < 42) {
+          px(s.x, s.y, 1, 1, '#fef08a');
+        }
+      });
+
+      // Dynamische Nordlichter (heller & breiter mit höherem Score)
+      const auroraAlpha1 = 0.28 + intensity * 0.35;
+      const auroraAlpha2 = 0.22 + intensity * 0.3;
+      for (let x = 0; x < 480; x += 8) {
+        const w1 = Math.round(Math.sin(x * 0.025 + frameCount * 0.04) * 6);
+        const w2 = Math.round(Math.cos(x * 0.02 + frameCount * 0.03) * 5);
+        px(x, 28 + w1, 8, 5 + Math.round(intensity * 4), `rgba(52, 211, 153, ${auroraAlpha1})`);
+        px(x, 45 + w2, 8, 4 + Math.round(intensity * 3), `rgba(56, 189, 248, ${auroraAlpha2})`);
+        if (intensity > 0.45) {
+          px(x, 60 + w1, 8, 3, `rgba(192, 132, 252, ${(intensity - 0.45) * 0.5})`);
+        }
+      }
+
+      // Pixel-Mond
+      px(406, 20, 14, 18, '#fef08a');
+      px(404, 22, 18, 14, '#fef08a');
+      px(409, 25, 3, 3, '#fde047');
+      px(415, 30, 2, 2, '#fde047');
+
+      // Pixel-Berge
+      mountains.forEach(m => {
+        if (gameState === 'PLAYING') m.x -= currentSpeed * 0.16;
+        if (m.x + m.w < 0) m.x = canvas.width + 20;
+
+        const steps = 18;
+        const stepH = m.h / steps;
+        for (let s = 0; s < steps; s++) {
+          const rowW = Math.round(((s + 1) / steps) * m.w);
+          const rx = Math.round(m.x + (m.w - rowW) / 2);
+          const ry = Math.round(GROUND_Y - m.h + s * stepH);
+          const isSnow = s < 7;
+          px(rx, ry, rowW, Math.ceil(stepH), isSnow ? '#e0f2fe' : '#1e3a5f');
+          if (!isSnow && s === 7) {
+            px(rx + 4, ry, Math.max(0, rowW - 8), 2, '#bae6fd');
+          }
+        }
+      });
+
+      // Verschneite 8-Bit Tannen
+      trees.forEach(t => {
+        if (gameState === 'PLAYING') t.x -= currentSpeed * 0.42;
+        if (t.x < -24) t.x = canvas.width + 16;
+
+        const tx = Math.round(t.x);
+        px(tx + 7, GROUND_Y - 7, 4, 7, '#451a03');
+        const layers = 5;
+        for (let l = 0; l < layers; l++) {
+          const w = 4 + l * 3;
+          const lx = tx + 9 - Math.floor(w / 2);
+          const ly = GROUND_Y - 7 - (layers - l) * 4;
+          px(lx, ly, w, 4, l < 2 ? '#f0f9ff' : '#065f46');
+          if (l >= 2) {
+            px(lx, ly, 2, 1, '#e0f2fe');
+            px(lx + w - 2, ly, 2, 1, '#e0f2fe');
+          }
+        }
+      });
+
+      // Schneeboden
+      px(0, GROUND_Y, 480, 3, '#ffffff');
+      px(0, GROUND_Y + 3, 480, 14, '#e0f2fe');
+      px(0, GROUND_Y + 17, 480, 31, '#bae6fd');
+
+      const scrollOffset = Math.floor((frameCount * currentSpeed) % 16);
+      for (let gx = -scrollOffset; gx < 480; gx += 16) {
+        px(gx, GROUND_Y + 7, 4, 2, '#bae6fd');
+        px(gx + 8, GROUND_Y + 12, 6, 2, '#7dd3fc');
+        px(gx + 3, GROUND_Y + 23, 5, 2, '#93c5fd');
+      }
+    }
+
+    // --- DETAILLIERTES 8-BIT PFERD (44x36 RASTER MIT OUTLINES & EQUIPMENT) ---
+    function drawDetailedHorse8Bit(type, x, y, inStable = false) {
+      const isEmbla = type === 'embla';
+      const inAir = !inStable && player.jumps > 0;
+      const ducking = !inStable && player.ducking;
+
+      // Farbpaletten
+      const O = '#140c07'; // Dunkle 8-Bit Outline
+      const B = isEmbla ? '#d49146' : '#f8fafc'; // Hauptfell
+      const S = isEmbla ? '#b3712b' : '#cbd5e1'; // Schatten
+      const P = isEmbla ? '#d49146' : '#4a2c18'; // Scheckung bei Arin
+      const H = isEmbla ? '#d49146' : '#3b2212'; // Kopf
+      const M = isEmbla ? '#fae29c' : '#efe6d5'; // Mähne
+      const F = isEmbla ? '#fef08a' : '#6b3e1f'; // Schopf
+      const N = isEmbla ? '#f4b8b8' : '#29170c'; // Schnippe / Nüster
+
+      // Ausrüstungs-Farben
+      const saddleColors = {
+        black: { main: '#1e293b', trim: '#64748b', pad: '#e2e8f0' },
+        brown: { main: '#78350f', trim: '#b45309', pad: '#fef3c7' },
+        winter: { main: '#b91c1c', trim: '#facc15', pad: '#ffffff' }
+      };
+
+      const bridleColors = {
+        black: '#0f172a',
+        brown: '#78350f',
+        iceland: '#0284c7',
+        red: '#dc2626'
+      };
+
+      // Laufzyklus (4 Phasen oder Tölt-Turbo schnell)
+      const cycleSpeed = toeltActive ? 2 : 4;
+      const phase = inStable ? 0 : Math.floor(frameCount / cycleSpeed) % 4;
+      const bobY = inStable
+        ? (Math.floor(frameCount / 25) % 2)
+        : (inAir ? -1 : (phase % 2 === 0 ? 0 : 1));
+
+      const ox = Math.round(x);
+      const oy = Math.round(y + bobY + (ducking ? 7 : 0));
+
+      // Tölt-Turbo Nordlicht-Schweif-Aura
+      if (toeltActive && !inStable) {
+        px(ox - 14, oy + 12, 16, 4, 'rgba(52, 211, 153, 0.65)');
+        px(ox - 18, oy + 17, 18, 3, 'rgba(56, 189, 248, 0.55)');
+        px(ox - 10, oy + 21, 12, 3, 'rgba(250, 204, 21, 0.5)');
+      }
+
+      // 1. SCHWEIF (animiert)
+      const tailShift = inStable
+        ? (Math.floor(frameCount / 20) % 2)
+        : (phase % 2 === 0 ? 0 : 1);
+      px(ox + 3, oy + 13, 3, 3, O);
+      px(ox + 1, oy + 14 + tailShift, 4, 11, M);
+      px(ox + 0, oy + 16 + tailShift, 1, 9, O);
+      px(ox + 5, oy + 16 + tailShift, 1, 9, O);
+      px(ox + 1, oy + 25 + tailShift, 4, 1, O);
+      if (!isEmbla) {
+        // Zweifarbiger Schweif bei Arin
+        px(ox + 1, oy + 15 + tailShift, 2, 9, '#29170c');
+      }
+
+      // 2. BEINE (4-Phasen / Sprung / Ducken)
+      const drawLeg = (lx, ly, h, forwardOffset) => {
+        const fx = lx + forwardOffset;
+        px(fx - 1, ly, 5, h, O);
+        px(fx, ly, 3, h - 2, B);
+        px(fx + 2, ly, 1, h - 2, S);
+        px(fx, ly + h - 2, 3, 2, '#1e293b'); // Huf
+      };
+
+      if (ducking) {
+        // Eingeknickte Beine beim Ducken
+        drawLeg(ox + 10, oy + 21, 8, -2);
+        drawLeg(ox + 15, oy + 21, 8, 1);
+        drawLeg(ox + 26, oy + 21, 8, -1);
+        drawLeg(ox + 30, oy + 21, 8, 2);
+      } else if (inAir) {
+        // Sprung-Pose: Vorderbeine angezogen, Hinterbeine gestreckt
+        drawLeg(ox + 8, oy + 23, 11, -3);
+        drawLeg(ox + 13, oy + 23, 10, -1);
+        drawLeg(ox + 28, oy + 20, 9, 4);
+        drawLeg(ox + 32, oy + 19, 8, 6);
+      } else {
+        // 4-Phasen Lauf/Tölt
+        const offsets = [
+          [-2, 2, 3, -2],
+          [-1, 1, 1, 0],
+          [2, -2, -2, 3],
+          [1, -1, 0, 1]
+        ][phase];
+        drawLeg(ox + 9, oy + 23, 13, offsets[0]);
+        drawLeg(ox + 14, oy + 23, 13, offsets[1]);
+        drawLeg(ox + 27, oy + 23, 13, offsets[2]);
+        drawLeg(ox + 31, oy + 23, 13, offsets[3]);
+      }
+
+      // 3. RUMPF (kompakter Islandpferd-Körper mit Outline)
+      px(ox + 6, oy + 11, 29, 13, O);
+      px(ox + 5, oy + 13, 31, 9, O);
+      px(ox + 7, oy + 12, 27, 11, B);
+      px(ox + 6, oy + 14, 29, 7, B);
+      px(ox + 8, oy + 21, 25, 2, S); // Bauch-Schatten
+
+      // Scheckung für Arin
+      if (!isEmbla) {
+        px(ox + 12, oy + 13, 8, 7, P);
+        px(ox + 14, oy + 12, 5, 9, P);
+        px(ox + 26, oy + 13, 7, 8, P);
+      }
+
+      // 4. SATTEL (falls ausgewählt)
+      if (saddleStyle !== 'none') {
+        const sc = saddleColors[saddleStyle];
+        // Satteldecke
+        px(ox + 15, oy + 11, 11, 7, sc.pad);
+        // Sattelbaum
+        px(ox + 16, oy + 10, 9, 6, O);
+        px(ox + 17, oy + 10, 7, 5, sc.main);
+        px(ox + 18, oy + 11, 5, 1, sc.trim);
+        // Steigbügel
+        px(ox + 20, oy + 16, 1, 4, '#0f172a');
+        px(ox + 19, oy + 20, 3, 2, '#94a3b8');
+      }
+
+      // 5. HALS & KOPF (normal vs. geduckt)
+      const headOffsetX = ducking ? 4 : 0;
+      const headOffsetY = ducking ? 6 : 0;
+
+      // Hals
+      px(ox + 26, oy + 5 + headOffsetY, 9, 11 - headOffsetY, O);
+      px(ox + 27, oy + 6 + headOffsetY, 7, 10 - headOffsetY, isEmbla ? B : P);
+
+      // Mähne am Hals
+      px(ox + 24, oy + 5 + headOffsetY, 4, 10 - headOffsetY, O);
+      px(ox + 25, oy + 5 + headOffsetY, 3, 9 - headOffsetY, M);
+
+      // Winter-Wollschal (falls gewählt)
+      if (accessoryStyle === 'scarf') {
+        px(ox + 26, oy + 12 + headOffsetY, 10, 3, '#dc2626');
+        px(ox + 28, oy + 12 + headOffsetY, 2, 3, '#fde047');
+        px(ox + 24, oy + 14 + headOffsetY, 3, 5, '#dc2626');
+      }
+
+      // Kopf
+      const hx = ox + 29 + headOffsetX;
+      const hy = oy + 1 + headOffsetY;
+      px(hx, hy + 2, 13, 8, O);
+      px(hx + 1, hy + 1, 10, 9, O);
+      px(hx + 1, hy + 2, 11, 7, H);
+      px(hx + 9, hy + 4, 4, 5, H); // Schnauze
+
+      // Rosa Schnippe bei Embla
+      if (isEmbla) {
+        px(hx + 11, hy + 6, 2, 3, N);
+      }
+
+      // Ohren
+      px(hx + 2, hy - 2, 2, 3, O);
+      px(hx + 2, hy - 1, 1, 2, H);
+      px(hx + 5, hy - 2, 2, 3, O);
+      px(hx + 5, hy - 1, 1, 2, H);
+
+      // Nikolausmütze (falls gewählt)
+      if (accessoryStyle === 'hat') {
+        px(hx + 1, hy - 1, 7, 2, '#ffffff');
+        px(hx + 2, hy - 4, 5, 3, '#dc2626');
+        px(hx + 0, hy - 3, 2, 2, '#dc2626');
+        px(hx - 1, hy - 2, 2, 2, '#ffffff');
+      }
+
+      // Wuscheliger Islandpferd-Schopf
+      px(hx + 5, hy + 1, 5, 4, F);
+      if (!isEmbla) {
+        // Zweifarbiger Schopf bei Arin (braun + blonde Spitzen)
+        px(hx + 7, hy + 2, 3, 3, '#efe6d5');
+      }
+
+      // Auge
+      px(hx + 6, hy + 4, 2, 2, '#0f172a');
+      px(hx + 6, hy + 4, 1, 1, '#ffffff'); // Glanzpunkt
+
+      // 6. ZAUMZEUG & ZÜGEL
+      const bc = bridleColors[bridleStyle];
+      // Nasenriemen & Backenstück
+      px(hx + 9, hy + 3, 1, 6, bc);
+      px(hx + 4, hy + 2, 1, 6, bc);
+      px(hx + 4, hy + 5, 6, 1, bc);
+      // Metallring / Gebiss
+      px(hx + 9, hy + 6, 2, 2, '#e2e8f0');
+      // Zügel zum Sattel/Hals
+      px(ox + 22, oy + 11 + Math.floor(headOffsetY / 2), 9, 1, bc);
+      px(ox + 31, oy + 9 + headOffsetY, 7, 1, bc);
+    }
+
+    // --- HINDERNISSE (INKL. EISBACH & FLIEGENDE SCHNEEBÄLLE ZUM DUCKEN) ---
+    function spawnEntities(currentSpeed) {
+      const minGap = Math.max(145, 235 - currentSpeed * 12);
+      const lastObs = obstacles[obstacles.length - 1];
+      if (!lastObs || canvas.width - lastObs.x > minGap + Math.random() * 105) {
+        const types = ['fence', 'ice', 'snowman', 'stream', 'highSnowball'];
+        const t = types[Math.floor(Math.random() * types.length)];
+
+        if (t === 'fence') {
+          obstacles.push({ type: 'fence', x: canvas.width + 12, y: GROUND_Y - 20, w: 20, h: 20 });
+        } else if (t === 'ice') {
+          obstacles.push({ type: 'ice', x: canvas.width + 12, y: GROUND_Y - 24, w: 16, h: 24 });
+        } else if (t === 'snowman') {
+          obstacles.push({ type: 'snowman', x: canvas.width + 12, y: GROUND_Y - 26, w: 18, h: 26 });
+        } else if (t === 'stream') {
+          // Vereister Bach am Boden -> drüber springen
+          obstacles.push({ type: 'stream', x: canvas.width + 12, y: GROUND_Y - 2, w: 46, h: 12 });
+        } else {
+          // Hoch fliegender Schneeball / Eiszapfen -> drunter wegducken!
+          obstacles.push({ type: 'highSnowball', x: canvas.width + 12, y: GROUND_Y - 35, w: 18, h: 12 });
+        }
+      }
+
+      // Leckerlis spawnen
+      if (frameCount % 85 === 0 && Math.random() > 0.2) {
+        const kinds = ['carrot', 'apple', 'horseshoe'];
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        collectibles.push({
+          kind,
+          x: canvas.width + 16,
+          y: Math.round(GROUND_Y - 34 - Math.random() * 38)
+        });
+      }
+    }
+
+    function drawObstacles() {
+      obstacles.forEach(o => {
+        const ox = Math.round(o.x);
+        const oy = Math.round(o.y);
+
+        if (o.type === 'fence') {
+          px(ox + 2, oy, 4, 20, '#78350f');
+          px(ox + 14, oy, 4, 20, '#78350f');
+          px(ox, oy + 4, 20, 3, '#92400e');
+          px(ox, oy + 12, 20, 3, '#92400e');
+          px(ox, oy + 3, 20, 1, '#ffffff');
+        } else if (o.type === 'ice') {
+          px(ox + 7, oy, 2, 5, '#e0f2fe');
+          px(ox + 5, oy + 5, 6, 6, '#7dd3fc');
+          px(ox + 3, oy + 11, 10, 6, '#38bdf8');
+          px(ox, oy + 17, 16, 7, '#0284c7');
+          px(ox + 6, oy + 5, 2, 17, '#bae6fd');
+        } else if (o.type === 'snowman') {
+          px(ox + 4, oy + 14, 10, 12, '#ffffff');
+          px(ox + 3, oy + 16, 12, 8, '#ffffff');
+          px(ox + 5, oy + 5, 8, 9, '#ffffff');
+          px(ox + 1, oy + 8, 4, 2, '#f97316');
+          px(ox + 6, oy + 7, 1, 1, '#0f172a');
+          px(ox + 6, oy + 1, 6, 4, '#1e293b');
+          px(ox + 4, oy + 4, 10, 1, '#1e293b');
+        } else if (o.type === 'stream') {
+          // Vereister Bach
+          px(ox, oy + 2, o.w, 10, '#0284c7');
+          px(ox + 2, oy + 2, o.w - 4, 3, '#38bdf8');
+          px(ox + 6, oy + 4, 10, 1, '#e0f2fe');
+          px(ox + 24, oy + 6, 12, 1, '#e0f2fe');
+        } else if (o.type === 'highSnowball') {
+          // Fliegender Schneeball mit Schweif
+          px(ox + 3, oy + 1, 10, 10, '#e0f2fe');
+          px(ox + 1, oy + 3, 14, 6, '#ffffff');
+          px(ox + 15, oy + 3, 6, 2, '#bae6fd');
+          px(ox + 15, oy + 7, 4, 2, '#bae6fd');
+        }
+      });
+    }
+
+    function drawCollectibles() {
+      collectibles.forEach(c => {
+        const cx = Math.round(c.x);
+        const cy = Math.round(c.y + Math.sin(frameCount * 0.12 + c.x * 0.08) * 2);
+
+        if (c.kind === 'carrot') {
+          px(cx - 5, cy - 1, 3, 3, '#22c55e');
+          px(cx - 2, cy - 2, 4, 5, '#f97316');
+          px(cx + 2, cy - 1, 3, 3, '#f97316');
+          px(cx + 5, cy, 2, 1, '#fb923c');
+        } else if (c.kind === 'apple') {
+          px(cx - 3, cy - 3, 6, 6, '#ef4444');
+          px(cx - 4, cy - 2, 8, 4, '#ef4444');
+          px(cx, cy - 5, 1, 2, '#78350f');
+          px(cx + 1, cy - 5, 2, 1, '#22c55e');
+        } else {
+          px(cx - 3, cy - 4, 6, 2, '#facc15');
+          px(cx - 4, cy - 2, 2, 6, '#facc15');
+          px(cx + 2, cy - 2, 2, 6, '#facc15');
+          px(cx - 4, cy + 3, 2, 1, '#fef08a');
+          px(cx + 2, cy + 3, 2, 1, '#fef08a');
+        }
+      });
+    }
+
+    // --- HUD (PUNKTE, COMBO & TÖLT-LEISTE) ---
+    function drawHUD() {
+      ctx.font = '7px "Press Start 2P", monospace';
+      ctx.textAlign = 'left';
+      const label = activeHorse === 'embla' ? 'EMBLA' : 'ARIN';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`PFERD:${label}`, 10, 15);
+
+      // Tölt-Turbo Leiste
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(toeltActive ? 'TÖLT AKTIV!' : 'TÖLT:', 10, 28);
+      const barX = toeltActive ? 96 : 52;
+      px(barX, 21, 52, 7, '#0f172a');
+      const fillRatio = toeltActive ? (toeltTimer / 300) : (toeltCharge / 5);
+      px(barX + 1, 22, Math.round(50 * fillRatio), 5, toeltActive ? '#34d399' : '#38bdf8');
+
+      // Combo Anzeige
+      if (combo > 1) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillText(`COMBO x${combo}`, 10, 41);
+      }
+
+      // Punkte & Rekord rechts
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`PKT:${Math.floor(score)}`, canvas.width - 10, 15);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`HI:${Math.floor(highScore)}`, canvas.width - 10, 28);
+
+      if (tagFlashTimer > 0) {
+        tagFlashTimer--;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`WECHSEL: ${label}!`, canvas.width / 2, 52);
+      }
+    }
+
+    // --- MAIN GAME LOOP ---
+    function updateAndRender() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      frameCount++;
+
+      if (gameState === 'STABLE') {
+        drawStableScene();
+        requestAnimationFrame(updateAndRender);
+        return;
+      }
+
+      const currentSpeed = toeltActive ? baseSpeed * 1.48 : baseSpeed;
+      drawWinterBackground(currentSpeed);
+
+      if (gameState === 'PLAYING') {
+        score += toeltActive ? 0.3 : 0.16;
+        baseSpeed = Math.min(6.2, 3.1 + score * 0.001);
+
+        // Tölt-Timer runterzählen
+        if (toeltActive) {
+          toeltTimer--;
+          if (frameCount % 3 === 0) {
+            spawnSnowBurst(player.x + 8, player.y + player.height, 1, '#6ee7b7');
+          }
+          if (toeltTimer <= 0) {
+            toeltActive = false;
+            toeltCharge = 0;
+            startMusic();
+          }
+        }
+
+        // Combo-Timer
+        if (combo > 1) {
+          comboTimer--;
+          if (comboTimer <= 0) combo = 1;
+        }
+
+        // Tag-Team Wechsel alle 500 Punkte
+        if (selectedMode === 'tag') {
+          const cycle = Math.floor(score / 500) % 2;
+          const nextHorse = cycle === 0 ? 'embla' : 'arin';
+          if (nextHorse !== activeHorse) {
+            activeHorse = nextHorse;
+            tagFlashTimer = 90;
+            spawnSnowBurst(player.x + 20, player.y + 18, 16);
+          }
+        }
+
+        // Sprung-Physik
+        player.vy += GRAVITY;
+        player.y += player.vy;
+        if (player.y >= GROUND_Y - player.height) {
+          player.y = GROUND_Y - player.height;
+          player.vy = 0;
+          player.jumps = 0;
+        }
+
+        spawnEntities(currentSpeed);
+
+        // Hitbox (kleiner beim Ducken!)
+        const hitTop = player.y + (player.ducking ? 15 : 6);
+        const hitBottom = player.y + player.height - 2;
+        const hitLeft = player.x + 9;
+        const hitRight = player.x + player.width - 7;
+
+        // Hindernisse bewegen & prüfen
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          o.x -= currentSpeed;
+
+          const collided =
+            hitLeft < o.x + o.w - 2 &&
+            hitRight > o.x + 2 &&
+            hitTop < o.y + o.h &&
+            hitBottom > o.y + 2;
+
+          if (collided) {
+            if (toeltActive) {
+              // Im Tölt-Turbo werden Hindernisse einfach weggefegt!
+              score += 50;
+              spawnSnowBurst(o.x + o.w / 2, o.y + o.h / 2, 14, '#7dd3fc');
+              obstacles.splice(i, 1);
+              continue;
+            } else {
+              triggerGameOver();
+            }
+          }
+
+          if (o.x + o.w < -55) obstacles.splice(i, 1);
+        }
+
+        // Leckerlis einsammeln
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+          const c = collectibles[i];
+          c.x -= currentSpeed;
+
+          const dx = (player.x + player.width / 2) - c.x;
+          const dy = ((hitTop + hitBottom) / 2) - c.y;
+          if (Math.hypot(dx, dy) < 20) {
+            const isGold = c.kind === 'horseshoe';
+            score += (isGold ? 100 : 35) * combo;
+            combo = Math.min(5, combo + 1);
+            comboTimer = 175;
+            playCollectSound(isGold);
+            spawnSnowBurst(c.x, c.y, 10, '#fde047');
+
+            // Tölt-Leiste füllen
+            if (!toeltActive) {
+              toeltCharge = Math.min(5, toeltCharge + (isGold ? 2 : 1));
+              if (toeltCharge >= 5) {
+                toeltActive = true;
+                toeltTimer = 300; // ~5 Sekunden Tölt-Turbo
+                playToeltSound();
+                startMusic();
+              }
+            }
+
+            collectibles.splice(i, 1);
+            continue;
+          }
+
+          if (c.x < -20) {
+            // Verpasstes Leckerli setzt Combo zurück
+            combo = 1;
+            collectibles.splice(i, 1);
+          }
+        }
+      }
+
+      drawObstacles();
+      drawCollectibles();
+      drawDetailedHorse8Bit(activeHorse, player.x, player.y, false);
+
+      // Partikel
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life--;
+        px(p.x, p.y, 2, 2, p.color);
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Dynamischer Schneefall
+      const activeFlakes = Math.min(snowflakes.length, 45 + Math.floor(score / 30));
+      for (let i = 0; i < activeFlakes; i++) {
+        const s = snowflakes[i];
+        s.y += s.speedY;
+        s.x += s.speedX - (gameState === 'PLAYING' ? currentSpeed * 0.18 : 0);
+        if (s.y > canvas.height) s.y = -2;
+        if (s.x < 0) s.x = canvas.width;
+        if (s.x > canvas.width) s.x = 0;
+        px(s.x, s.y, s.size, s.size, '#ffffff');
+      }
+
+      drawHUD();
+      requestAnimationFrame(updateAndRender);
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      stopMusic();
+      playCrashSound();
+      if (score > highScore) {
+        highScore = Math.floor(score);
+        localStorage.setItem('islandPferdHighScoreV2', highScore);
+      }
+      finalStats.innerHTML = `Punkte: ${Math.floor(score)} • Rekord: ${highScore}`;
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    // --- TASTATUR & TOUCH ---
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (gameState === 'PLAYING') jump();
+      }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        setDuck(true);
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        setDuck(false);
+      }
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (gameState === 'PLAYING') {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    requestAnimationFrame(updateAndRender);
+  </script>
+</body>
+</html>
